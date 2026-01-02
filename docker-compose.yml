@@ -1,0 +1,52 @@
+# Configuration Docker Compose pour RabbitMQ et MySQL
+# Auteur: Goaichi Mouad
+# GitHub: https://github.com/Mouad2027
+
+version: '3.8'
+
+services:
+  # Broker de messagerie RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-server
+    ports:
+      - "5672:5672"   # Port AMQP pour la communication des messages
+      - "15672:15672" # Port UI de gestion (accessible via http://localhost:15672)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Base de données MySQL pour le service consommateur
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-database
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: testdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+networks:
+  microservices-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
